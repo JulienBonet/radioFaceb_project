@@ -96,7 +96,7 @@ L'application repose sur une architecture séparant le frontend, le backend et l
 
 ```mermaid
 flowchart TD
-    A[Visiteur / Administrateur] --> B[Nginx]
+    A[Visiteur / Administrateur] --> B[Nginx reverse proxy]
     B --> C[Frontend React / TypeScript]
     B --> D[API REST Express]
     D --> E[(MySQL)]
@@ -105,6 +105,11 @@ flowchart TD
     C --> H[Flux audio radio]
     C --> I[Lecteurs Mixcloud / Hearthis]
 ```
+Le reverse proxy Nginx est utilisé dans l'environnement Docker local
+pour centraliser l'accès au frontend et à l'API.
+
+En production, le reverse proxy est administré séparément sur le VPS.
+Sa configuration, ses certificats et ses paramètres spécifiques ne sont pas inclus dans le dépôt.
 
 ### Organisation du dépôt
 
@@ -134,7 +139,7 @@ radioFaceB_project/
 │   │   └── utils/
 │   └── Dockerfile
 │
-├── proxy/                  # Configuration Nginx
+├── proxy/                  # Configuration Nginx du reverse proxy local
 ├── deploy/                 # Ressources de déploiement
 ├── .github/
 │   └── workflows/          # GitHub Actions
@@ -222,18 +227,34 @@ Ils servent de modèles pour préparer la configuration locale. Les identifiants
 
 ### Lancement avec Docker
 
-Le dépôt contient un fichier `docker-compose.example.yml` permettant de construire et démarrer les services :
+Le fichier `docker-compose.example.yml` permet de construire et démarrer
+les différents services de l'application :
 
-- Nginx : reverse proxy.
-- Frontend : application React compilée et servie par Nginx.
-- Backend : API Express.
-- MySQL : base de données.
+- **Nginx** : reverse proxy local, point d'entrée de l'application.
+- **Frontend** : application React compilée et servie par Nginx.
+- **Backend** : API Express.
+- **MySQL** : base de données.
 
-Après préparation des fichiers de configuration nécessaires, le démarrage s'effectue avec :
+Le reverse proxy Nginx utilise la configuration présente dans
+`proxy/nginx.conf`. Il centralise l'accès au frontend et à l'API.
+
+Après préparation des fichiers de configuration nécessaires,
+le démarrage s'effectue avec :
 
 ```bash
 docker compose up --build
 ```
+
+L'application est accessible localement via :
+
+- `http://localhost` : accès via le reverse proxy Nginx.
+- `http://localhost:8080` : accès direct au frontend.
+- `http://localhost:5000` : accès direct au backend.
+- `localhost:3307` : accès à MySQL depuis la machine hôte.
+
+En production, le reverse proxy utilise une configuration distincte,
+administrée directement sur le VPS. Les paramètres privés de production
+ne sont pas versionnés dans ce dépôt.
 
 ### Développement sans Docker
 
