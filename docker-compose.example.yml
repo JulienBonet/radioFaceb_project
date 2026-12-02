@@ -13,7 +13,7 @@ services:
       - backend
     networks:
       rfb_network:
-        ipv4_address: 172.23.0.2
+        ipv4_address: 172.23.0.5
 
   mysql:
     image: mysql:8
