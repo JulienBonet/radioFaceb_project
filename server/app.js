@@ -5,7 +5,8 @@ import router from './src/router.js';
 
 const app = express();
 
-app.set('trust proxy', '172.20.0.6');
+const trustProxy = process.env.TRUST_PROXY || false;
+app.set('trust proxy', trustProxy);
 app.use(cors());
 app.use(express.json());
 
