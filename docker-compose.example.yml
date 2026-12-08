@@ -59,3 +59,4 @@ networks:
     ipam:
       config:
         - subnet: 172.23.0.0/24
+          ip_range: 172.23.0.128/25

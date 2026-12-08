@@ -72,5 +72,8 @@ jobs:
       - name: Prettier
         run: npm run format:check
 
+      - name: Tests
+        run: npm test
+
       - name: Chargement de l'application
         run: node -e "import('./app.js').then(() => console.log('API chargée'))"
