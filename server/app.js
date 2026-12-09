@@ -2,10 +2,13 @@
 import express from 'express';
 import cors from 'cors';
 import router from './src/router.js';
+// utils
+import parseTrustProxy from './src/utils/parseTrustProxy.js';
 
 const app = express();
 
-app.set('trust proxy', '172.20.0.6');
+app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
+
 app.use(cors());
 app.use(express.json());
 
