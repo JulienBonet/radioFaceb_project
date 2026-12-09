@@ -50,6 +50,19 @@ export const getMixtapeCoverById = async (id) => {
   return row;
 };
 
+export const getMixtapePlayerById = async (id) => {
+  const [[row]] = await db.query(
+    `
+    SELECT platform, embed_ref
+    FROM mixtape
+    WHERE id = ?
+    `,
+    [id]
+  );
+
+  return row;
+};
+
 export const createMixtape = async (data) => {
   const {
     title,
@@ -95,9 +108,16 @@ export const createMixtape = async (data) => {
 };
 
 export const updateMixtape = async (id, data) => {
-  await db.query(`UPDATE mixtape SET ? WHERE id = ?`, [data, id]);
+  const [result] = await db.query(`UPDATE mixtape SET ? WHERE id = ?`, [
+    data,
+    id,
+  ]);
+
+  return result.affectedRows;
 };
 
 export const deleteMixtape = async (id) => {
-  await db.query(`DELETE FROM mixtape WHERE id = ?`, [id]);
+  const [result] = await db.query(`DELETE FROM mixtape WHERE id = ?`, [id]);
+
+  return result.affectedRows;
 };

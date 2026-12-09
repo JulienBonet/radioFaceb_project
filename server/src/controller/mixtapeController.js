@@ -7,6 +7,7 @@ import { deleteFromCloudinary } from '../utils/cloudinary.js';
 import {
   createMixtapeSchema,
   updateMixtapeSchema,
+  validateEmbedRef,
 } from '../validation/mixtape.schema.js';
 
 export const getAll = async (req, res) => {
@@ -114,42 +115,100 @@ export const update = async (req, res) => {
     }
 
     const data = parsed.data;
+    const id = req.params.id;
 
-    // 🔵 TITLE UNIQUE CHECK
+    // Vérifier l'existence de la mixtape
+    const current = await model.getMixtapeCoverById(id);
+
+    if (!current) {
+      return res.status(404).json({
+        error: 'Mixtape not found',
+      });
+    }
+
+    // Vérifier la cohérence du lecteur
+    if (data.platform || data.embed_ref) {
+      const currentPlayer = await model.getMixtapePlayerById(id);
+
+      if (!currentPlayer) {
+        return res.status(404).json({
+          error: 'Mixtape not found',
+        });
+      }
+
+      const playerData = {
+        platform: data.platform ?? currentPlayer.platform,
+        embed_ref: data.embed_ref ?? currentPlayer.embed_ref,
+      };
+
+      const issues = [];
+
+      validateEmbedRef(playerData, {
+        addIssue: (issue) => issues.push(issue),
+      });
+
+      if (issues.length > 0) {
+        return res.status(400).json({
+          error: 'Invalid player configuration',
+          details: issues,
+        });
+      }
+    }
+
+    // Vérifier l'unicité du titre et du slug
     if (data.title) {
-      const existing = await db.query(
+      const slug = slugify(data.title);
+
+      const [existingTitle] = await db.query(
         'SELECT id FROM mixtape WHERE title = ? AND id != ?',
-        [data.title, req.params.id]
+        [data.title, id]
       );
 
-      if (existing[0].length > 0) {
-        return res.status(400).json({
+      if (existingTitle.length > 0) {
+        return res.status(409).json({
           error: 'Title already exists',
         });
       }
 
-      data.slug = slugify(data.title);
+      const [existingSlug] = await db.query(
+        'SELECT id FROM mixtape WHERE slug = ? AND id != ?',
+        [slug, id]
+      );
+
+      if (existingSlug.length > 0) {
+        return res.status(409).json({
+          error: 'Slug already exists',
+        });
+      }
+
+      data.slug = slug;
     }
 
-    // 🔵 COVER DELETE LOGIC
-    const current = await model.getMixtapeCoverById(req.params.id);
+    // Mettre à jour la base de données
+    await model.updateMixtape(id, data);
 
+    // Supprimer l'ancienne couverture après la mise à jour SQL
     const oldCover = current.cover;
     const newCover = data.cover;
 
     if (newCover && oldCover && newCover !== oldCover) {
-      await deleteFromCloudinary({
-        filename: oldCover,
-      });
+      try {
+        await deleteFromCloudinary({
+          filename: oldCover,
+        });
+      } catch (cloudinaryError) {
+        console.error(
+          'Erreur suppression ancienne couverture Cloudinary :',
+          cloudinaryError
+        );
+      }
     }
 
-    await model.updateMixtape(req.params.id, data);
-
-    res.json({ success: true });
+    return res.json({ success: true });
   } catch (err) {
     console.error(err);
 
-    res.status(500).json({
+    return res.status(500).json({
       error: 'Erreur update mixtape',
     });
   }
@@ -159,21 +218,41 @@ export const remove = async (req, res) => {
   try {
     const mixtape = await model.getMixtapeCoverById(req.params.id);
 
-    if (mixtape?.cover) {
-      await deleteFromCloudinary({
-        filename: mixtape.cover,
+    if (!mixtape) {
+      return res.status(404).json({
+        error: 'Mixtape not found',
       });
     }
 
-    await model.deleteMixtape(req.params.id);
+    const affectedRows = await model.deleteMixtape(req.params.id);
 
-    res.json({
+    if (affectedRows === 0) {
+      return res.status(404).json({
+        error: 'Mixtape not found',
+      });
+    }
+
+    // Suppression de la couverture après la suppression SQL
+    if (mixtape.cover) {
+      try {
+        await deleteFromCloudinary({
+          filename: mixtape.cover,
+        });
+      } catch (cloudinaryError) {
+        console.error(
+          'Erreur suppression couverture Cloudinary :',
+          cloudinaryError
+        );
+      }
+    }
+
+    return res.json({
       success: true,
     });
   } catch (err) {
     console.error(err);
 
-    res.status(500).json({
+    return res.status(500).json({
       error: 'Erreur suppression mixtape',
     });
   }

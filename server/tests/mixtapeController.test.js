@@ -1,0 +1,388 @@
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+
+// Simuler les dépendances avant de charger le contrôleur
+let mockedExistingTitle = [];
+let mockedExistingSlug = [];
+
+mock.module(new URL('../db/db.js', import.meta.url).href, {
+  defaultExport: {
+    query: async (sql) => {
+      if (sql.includes('WHERE title =')) {
+        return [mockedExistingTitle];
+      }
+
+      if (sql.includes('WHERE slug =')) {
+        return [mockedExistingSlug];
+      }
+
+      return [[]];
+    },
+  },
+});
+
+let mockedCover = null;
+let mockedPlayer = null;
+let updateMixtapeCalls = 0;
+let mockedUpdateAffectedRows = 1;
+let mockedUpdateError = false;
+let mockedDeleteAffectedRows = 1;
+let mockedDeleteError = false;
+let mockedRemoveOperations = [];
+let mockedCloudinaryError = false;
+let mockedUpdateOperations = [];
+
+mock.module(new URL('../src/model/mixtapeModel.js', import.meta.url).href, {
+  namedExports: {
+    getMixtapeCoverById: async () => mockedCover,
+    getMixtapePlayerById: async () => mockedPlayer,
+    updateMixtape: async () => {
+      mockedUpdateOperations.push('sql');
+      updateMixtapeCalls++;
+
+      if (mockedUpdateError) {
+        throw new Error('Database update failed');
+      }
+
+      return mockedUpdateAffectedRows;
+    },
+    deleteMixtape: async () => {
+      mockedRemoveOperations.push('sql');
+
+      if (mockedDeleteError) {
+        throw new Error('Database delete failed');
+      }
+
+      return mockedDeleteAffectedRows;
+    },
+  },
+});
+
+mock.module(new URL('../src/utils/cloudinary.js', import.meta.url).href, {
+  namedExports: {
+    deleteFromCloudinary: async () => {
+      mockedRemoveOperations.push('cloudinary');
+      mockedUpdateOperations.push('cloudinary');
+
+      if (mockedCloudinaryError) {
+        throw new Error('Cloudinary deletion failed');
+      }
+    },
+  },
+});
+
+// Import dynamique après l'installation des mocks
+const { update, remove } =
+  await import('../src/controller/mixtapeController.js');
+
+const createResponse = () => ({
+  statusCode: 200,
+  body: null,
+  status(code) {
+    this.statusCode = code;
+    return this;
+  },
+  json(body) {
+    this.body = body;
+    return this;
+  },
+});
+
+describe('mixtapeController - update', () => {
+  it('returns 404 when the mixtape does not exist', async () => {
+    const req = {
+      params: { id: '999' },
+      body: { title: 'Updated title' },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 404);
+    assert.deepEqual(res.body, {
+      error: 'Mixtape not found',
+    });
+  });
+
+  it('rejects an invalid embed_ref without updating the database', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedPlayer = {
+      platform: 'mixcloud',
+      embed_ref: 'artist/valid-mix',
+    };
+    updateMixtapeCalls = 0;
+
+    const req = {
+      params: { id: '1' },
+      body: { embed_ref: 'invalid-format' },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(updateMixtapeCalls, 0);
+  });
+
+  it('rejects an invalid platform change with the existing embed_ref', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedPlayer = {
+      platform: 'hearthis',
+      embed_ref: '12345',
+    };
+    updateMixtapeCalls = 0;
+
+    const req = {
+      params: { id: '1' },
+      body: { platform: 'mixcloud' },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(updateMixtapeCalls, 0);
+  });
+
+  it('accepts a valid platform and embed_ref update together', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedPlayer = {
+      platform: 'hearthis',
+      embed_ref: '12345',
+    };
+    updateMixtapeCalls = 0;
+
+    const req = {
+      params: { id: '1' },
+      body: {
+        platform: 'mixcloud',
+        embed_ref: 'artist/valid-mix',
+      },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(updateMixtapeCalls, 1);
+    assert.deepEqual(res.body, { success: true });
+  });
+
+  it('returns success when the update does not change any database values', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedUpdateAffectedRows = 0;
+    updateMixtapeCalls = 0;
+
+    const req = {
+      params: { id: '1' },
+      body: { title: 'Existing title' },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(updateMixtapeCalls, 1);
+    assert.deepEqual(res.body, { success: true });
+  });
+
+  it('returns success when Cloudinary deletion fails after updating the cover', async () => {
+    mockedCover = { cover: 'old-cover.jpg' };
+    mockedUpdateAffectedRows = 1;
+    mockedCloudinaryError = true;
+    mockedUpdateOperations = [];
+    updateMixtapeCalls = 0;
+
+    const req = {
+      params: { id: '1' },
+      body: { cover: 'new-cover.jpg' },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, { success: true });
+    assert.equal(updateMixtapeCalls, 1);
+    assert.deepEqual(mockedUpdateOperations, ['sql', 'cloudinary']);
+
+    mockedCloudinaryError = false;
+  });
+
+  it('rejects an update when the title already exists', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedExistingTitle = [{ id: 2 }];
+    mockedExistingSlug = [];
+    updateMixtapeCalls = 0;
+
+    const req = {
+      params: { id: '1' },
+      body: { title: 'Existing title' },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 409);
+    assert.deepEqual(res.body, {
+      error: 'Title already exists',
+    });
+    assert.equal(updateMixtapeCalls, 0);
+
+    mockedExistingTitle = [];
+  });
+
+  it('rejects an update when the generated slug already exists', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedExistingTitle = [];
+    mockedExistingSlug = [{ id: 2 }];
+    updateMixtapeCalls = 0;
+
+    const req = {
+      params: { id: '1' },
+      body: { title: 'Existing title' },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 409);
+    assert.deepEqual(res.body, {
+      error: 'Slug already exists',
+    });
+    assert.equal(updateMixtapeCalls, 0);
+
+    mockedExistingSlug = [];
+  });
+
+  it('returns 500 when the database update fails', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedUpdateError = true;
+    mockedUpdateOperations = [];
+    updateMixtapeCalls = 0;
+
+    const req = {
+      params: { id: '1' },
+      body: { presentation: 'Updated presentation' },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(res.body, {
+      error: 'Erreur update mixtape',
+    });
+    assert.equal(updateMixtapeCalls, 1);
+    assert.deepEqual(mockedUpdateOperations, ['sql']);
+
+    mockedUpdateError = false;
+  });
+});
+
+describe('mixtapeController - remove', () => {
+  it('returns 500 when the database delete fails', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedDeleteError = true;
+    mockedRemoveOperations = [];
+
+    const req = {
+      params: { id: '1' },
+    };
+
+    const res = createResponse();
+
+    await remove(req, res);
+
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(res.body, {
+      error: 'Erreur suppression mixtape',
+    });
+    assert.deepEqual(mockedRemoveOperations, ['sql']);
+
+    mockedDeleteError = false;
+  });
+
+  it('returns 404 when the mixtape does not exist', async () => {
+    mockedCover = null;
+
+    const req = {
+      params: { id: '999' },
+    };
+
+    const res = createResponse();
+
+    await remove(req, res);
+
+    assert.equal(res.statusCode, 404);
+    assert.deepEqual(res.body, {
+      error: 'Mixtape not found',
+    });
+  });
+
+  it('returns 404 when the database deletes no rows', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedDeleteAffectedRows = 0;
+
+    const req = {
+      params: { id: '1' },
+    };
+
+    const res = createResponse();
+
+    await remove(req, res);
+
+    assert.equal(res.statusCode, 404);
+    assert.deepEqual(res.body, {
+      error: 'Mixtape not found',
+    });
+  });
+
+  it('deletes the database record before deleting the Cloudinary cover', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedDeleteAffectedRows = 1;
+    mockedRemoveOperations = [];
+
+    const req = {
+      params: { id: '1' },
+    };
+
+    const res = createResponse();
+
+    await remove(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, { success: true });
+    assert.deepEqual(mockedRemoveOperations, ['sql', 'cloudinary']);
+  });
+
+  it('returns success when Cloudinary deletion fails', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedDeleteAffectedRows = 1;
+    mockedCloudinaryError = true;
+    mockedRemoveOperations = [];
+
+    const req = {
+      params: { id: '1' },
+    };
+
+    const res = createResponse();
+
+    await remove(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, { success: true });
+    assert.deepEqual(mockedRemoveOperations, ['sql', 'cloudinary']);
+
+    mockedCloudinaryError = false;
+  });
+});
