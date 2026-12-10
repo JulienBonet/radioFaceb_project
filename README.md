@@ -105,11 +105,10 @@ flowchart TD
     C --> H[Flux audio radio]
     C --> I[Lecteurs Mixcloud / Hearthis]
 ```
-Le reverse proxy Nginx est utilisé dans l'environnement Docker local
-pour centraliser l'accès au frontend et à l'API.
 
-En production, le reverse proxy est administré séparément sur le VPS.
-Sa configuration, ses certificats et ses paramètres spécifiques ne sont pas inclus dans le dépôt.
+Le reverse proxy Nginx est utilisé dans l'environnement Docker local pour centraliser l'accès au frontend et à l'API.
+
+En production, le reverse proxy est administré séparément sur le VPS. Sa configuration, ses certificats et ses paramètres spécifiques ne sont pas inclus dans le dépôt.
 
 ### Organisation du dépôt
 
@@ -157,8 +156,10 @@ La base MySQL repose sur trois tables principales :
 
 Le dépôt comprend également :
 
-- `schema.sql` : création de la structure de la base de données.
-- `seed.sql` : insertion des neuf genres musicaux initiaux.
+- `server/db/schema.sql` : création de la structure de la base de données.
+- `server/db/seed.sql` : insertion des neuf genres musicaux initiaux.
+
+Le script de seed ne crée pas de compte administrateur. Celui-ci doit être créé séparément à l'aide du script dédié `create-admin`.
 
 ## Choix techniques et sécurité
 
@@ -179,6 +180,7 @@ Plusieurs aspects ont fait l'objet d'une attention particulière durant le déve
 - Validation des données côté frontend et backend.
 - Protection des formulaires publics contre les robots grâce à un champ honeypot.
 - Vérification des données transmises lors des téléversements.
+- Configuration explicite du proxy de confiance côté backend.
 - Gestion des erreurs avec des réponses adaptées aux clients de l'API.
 
 ### Médias et services externes
@@ -191,92 +193,256 @@ Plusieurs aspects ont fait l'objet d'une attention particulière durant le déve
 
 Le projet dispose d'un workflow GitHub Actions déclenché lors des pushes sur les branches `main` et `dev`, ainsi que lors des pull requests.
 
-Deux jobs indépendants contrôlent le projet :
+Deux jobs indépendants contrôlent le projet.
 
 **Frontend**
+
 - Installation des dépendances avec `npm ci`.
 - Analyse ESLint.
 - Compilation TypeScript et build Vite.
 
 **Backend**
+
 - Installation des dépendances avec `npm ci`.
 - Analyse ESLint.
 - Vérification du formatage avec Prettier.
+- Exécution des tests automatisés avec le test runner natif de Node.js.
 - Vérification du chargement de l'application Express.
 
-Cette intégration continue permet de contrôler automatiquement la qualité du code et la compilation avant l'intégration des modifications.
+Cette intégration continue permet de contrôler automatiquement la qualité du code, les tests backend et la compilation frontend.
 
 ## Installation et environnement de développement
 
 ### Prérequis
 
-- Node.js 22.
+- Node.js 22 ou version compatible.
 - npm.
 - MySQL 8 pour une installation locale sans Docker.
 - Docker et Docker Compose pour le lancement conteneurisé.
 
-### Configuration
+### Configuration des variables d'environnement
 
-Des fichiers d'exemple sont fournis pour les variables d'environnement :
+Des fichiers d'exemple sont fournis pour préparer la configuration locale :
 
 - `client/.env.example`
 - `server/.env.example`
 - `docker-compose.example.yml`
 
-Ils servent de modèles pour préparer la configuration locale. Les identifiants, clés API et secrets doivent être renseignés dans les fichiers d'environnement appropriés et ne doivent jamais être publiés dans le dépôt.
+Ils doivent être copiés vers les fichiers de configuration locaux correspondants, puis complétés avec les paramètres de l'environnement utilisé.
+
+Les fichiers réels contenant des identifiants, clés API ou secrets ne doivent jamais être ajoutés au dépôt.
+
+Les variables frontend préfixées par `VITE_` sont intégrées au bundle lors de la compilation et peuvent être accessibles dans le navigateur. Elles sont réservées aux paramètres publics (URL de l'API, URL du site, configuration Cloudinary publique). Aucun secret ne doit y être placé.
 
 ### Lancement avec Docker
 
-Le fichier `docker-compose.example.yml` permet de construire et démarrer
-les différents services de l'application :
+Le fichier `docker-compose.example.yml` décrit un environnement local composé de quatre services :
 
 - **Nginx** : reverse proxy local, point d'entrée de l'application.
 - **Frontend** : application React compilée et servie par Nginx.
 - **Backend** : API Express.
 - **MySQL** : base de données.
 
-Le reverse proxy Nginx utilise la configuration présente dans
-`proxy/nginx.conf`. Il centralise l'accès au frontend et à l'API.
+Le reverse proxy utilise `proxy/nginx.conf`. Il distribue les requêtes vers le frontend et transmet les requêtes `/api/` au backend.
 
-Après préparation des fichiers de configuration nécessaires,
-le démarrage s'effectue avec :
+Le fichier Compose est un exemple : il ne contient pas les secrets et ne remplace pas la configuration privée utilisée en production.
+
+#### 1. Préparer les fichiers de configuration
+
+Depuis la racine du dépôt :
 
 ```bash
-docker compose up --build
+cp docker-compose.example.yml docker-compose.yml
+cp client/.env.example client/.env.production
+cp server/.env.example server/.env.docker
 ```
 
-L'application est accessible localement via :
+Créer également un fichier `.env` à la racine du dépôt pour les variables utilisées par Docker Compose :
+
+```dotenv
+MYSQL_ROOT_PASSWORD=mot_de_passe_local
+MYSQL_DATABASE=radiofaceb
+```
+
+Compléter `server/.env.docker` avec les paramètres adaptés à l'environnement Docker. En particulier, le serveur MySQL est joignable depuis le backend sous le nom de service `mysql` et utilise le port interne `3306`.
+
+Exemple de paramètres de connexion :
+
+```dotenv
+DB_HOST=mysql
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=mot_de_passe_local
+DB_NAME=radiofaceb
+PORT=5000
+```
+
+Compléter également les variables JWT, Cloudinary et SMTP nécessaires au fonctionnement des fonctionnalités concernées.
+
+La variable `TRUST_PROXY` doit correspondre à la configuration du proxy de confiance de cet environnement. Ne pas utiliser `TRUST_PROXY=true` : cette valeur est volontairement refusée par le backend.
+
+Compléter `client/.env.production` avec les quatre variables frontend publiques :
+
+- `VITE_API_URL`
+- `VITE_CLOUDINARY_BASE_URL`
+- `VITE_CLOUDINARY_CLOUD_NAME`
+- `VITE_SITE_URL`
+
+Pour cet environnement local, l'URL de l'API doit correspondre à l'adresse accessible depuis le navigateur et à la route `/api/` exposée par le reverse proxy.
+
+#### 2. Démarrer MySQL
+
+Démarrer d'abord le service de base de données :
+
+```bash
+docker compose up -d mysql
+```
+
+Le fichier Compose ne monte pas automatiquement les scripts SQL dans le répertoire d'initialisation de MySQL. La structure et les données initiales doivent donc être importées manuellement.
+
+#### 3. Initialiser la base de données
+
+Créer les tables :
+
+```bash
+docker compose exec -T mysql sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < server/db/schema.sql
+```
+
+Insérer les neuf genres initiaux :
+
+```bash
+docker compose exec -T mysql sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < server/db/seed.sql
+```
+
+Ces scripts doivent être exécutés sur une base vierge. Ils ne constituent pas une procédure de migration pour une base déjà utilisée.
+
+#### 4. Construire et démarrer l'application
+
+Une fois MySQL initialisé :
+
+```bash
+docker compose up --build -d
+```
+
+Le service backend dépend du démarrage du conteneur MySQL, mais `depends_on` ne garantit pas à lui seul que la base soit déjà prête à accepter les connexions. Si le backend démarre trop tôt, consulter ses logs et le redémarrer une fois MySQL disponible :
+
+```bash
+docker compose logs backend
+docker compose restart backend
+```
+
+#### 5. Créer le compte administrateur
+
+Une fois la base initialisée et le backend opérationnel :
+
+```bash
+docker compose exec backend npm run create-admin
+```
+
+Le script demande :
+
+- le nom du compte administrateur ;
+- un mot de passe d'au moins 12 caractères, saisi sans affichage dans le terminal.
+
+Le mot de passe est haché avec bcrypt avant son enregistrement. Le script crée le compte avec le rôle administrateur. Si un compte portant déjà ce nom existe, son mot de passe et son rôle administrateur sont mis à jour.
+
+Ne pas exécuter ce script avec un nom de compte existant sans vouloir explicitement réinitialiser son mot de passe.
+
+#### 6. Accéder à l'application
 
 - `http://localhost` : accès via le reverse proxy Nginx.
 - `http://localhost:8080` : accès direct au frontend.
 - `http://localhost:5000` : accès direct au backend.
 - `localhost:3307` : accès à MySQL depuis la machine hôte.
 
-En production, le reverse proxy utilise une configuration distincte,
-administrée directement sur le VPS. Les paramètres privés de production
-ne sont pas versionnés dans ce dépôt.
+Les ports exposés sont ceux définis dans le fichier Compose d'exemple.
 
 ### Développement sans Docker
 
-Le frontend et le backend disposent chacun de leur propre `package.json` et de leurs propres scripts de développement.
+Le frontend et le backend disposent chacun de leur propre `package.json` et de leurs scripts de développement.
+
+#### 1. Configurer MySQL
+
+Installer et démarrer MySQL 8, créer une base de données et préparer un utilisateur disposant des droits nécessaires.
+
+Importer la structure et les données initiales :
+
+```bash
+mysql -u utilisateur -p nom_de_la_base < server/db/schema.sql
+mysql -u utilisateur -p nom_de_la_base < server/db/seed.sql
+```
+
+#### 2. Configurer le backend
+
+Depuis la racine du dépôt :
+
+```bash
+cp server/.env.example server/.env
+```
+
+Renseigner les paramètres de connexion MySQL ainsi que les variables nécessaires à l'application dans `server/.env`.
+
+Installer les dépendances et lancer l'API :
+
+```bash
+cd server
+npm ci
+npm run dev
+```
+
+#### 3. Créer le compte administrateur
+
+Dans un autre terminal, depuis le dossier `server` :
+
+```bash
+npm run create-admin
+```
+
+Le script demande le nom du compte et son mot de passe. Il impose un mot de passe d'au moins 12 caractères et stocke uniquement son hash bcrypt.
+
+#### 4. Configurer et lancer le frontend
+
+Depuis la racine du dépôt :
+
+```bash
+cp client/.env.example client/.env
+cd client
+npm ci
+npm run dev
+```
+
+Compléter les variables frontend avec les URL et paramètres publics correspondant à l'environnement local.
+
+Une base MySQL configurée et les variables d'environnement correspondantes sont nécessaires au fonctionnement des fonctionnalités dépendantes de l'API.
+
+### Tests et vérifications
+
+Les commandes suivantes permettent de vérifier les projets séparément.
 
 Frontend :
 
 ```bash
 cd client
-npm install
-npm run dev
+npm run lint
+npm run build
 ```
 
 Backend :
 
 ```bash
 cd server
-npm install
-npm run dev
+npm test
+npm run lint
+npm run format:check
 ```
 
-Une base MySQL configurée et les variables d'environnement correspondantes sont nécessaires au fonctionnement des fonctionnalités dépendantes de l'API.
+## Environnements et déploiement
+
+Les fichiers Compose et les configurations Nginx présents dans le dépôt décrivent l'environnement local d'exemple.
+
+L'environnement de production utilise une configuration distincte, administrée directement sur le VPS. Les fichiers d'environnement de production, les secrets, les certificats et la configuration privée du reverse proxy ne sont pas versionnés.
+
+Le dépôt ne fournit donc pas une copie de l'infrastructure de production : toute installation doit être configurée avec ses propres paramètres.
 
 ## Aperçu de l'application
 
