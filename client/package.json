@@ -41,6 +41,7 @@
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
+    "dompurify": "^3.5.1",
     "jwt-decode": "^4.0.0",
     "lodash.throttle": "^4.1.1",
     "react": "^19.2.5",
