@@ -163,13 +163,13 @@ const MixtapeFormDialog = ({ open, onClose, onSuccess, mixtape }: Props) => {
       onSuccess();
       onClose();
     } catch (err) {
-      console.error(err);
+      console.error('Mixtape save failed:', err);
+
+      toast.error(err instanceof Error ? err.message : 'Une erreur inattendue est survenue.');
     } finally {
       setLoading(false);
     }
   };
-
-  console.log(errors);
   
   return (
     <Dialog
