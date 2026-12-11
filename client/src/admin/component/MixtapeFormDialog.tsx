@@ -14,7 +14,7 @@ import {
   Typography,
 } from '@mui/material';
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
@@ -34,7 +34,7 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 
 import { uploadMixtapeCover } from '../api/upload.api';
 
-import HtmlEditor from './HtmlEditor';
+const HtmlEditor = lazy(() => import('./HtmlEditor'));
 
 import { toast } from 'sonner';
 
@@ -319,7 +319,9 @@ const MixtapeFormDialog = ({ open, onClose, onSuccess, mixtape }: Props) => {
               name="presentation"
               control={control}
               render={({ field }) => (
-                <HtmlEditor value={field.value || ''} onChange={field.onChange} />
+                <Suspense fallback={<Typography>Chargement de l'éditeur...</Typography>}>
+                  <HtmlEditor value={field.value || ''} onChange={field.onChange} />
+                </Suspense>
               )}
             />
           </Box>
@@ -333,7 +335,9 @@ const MixtapeFormDialog = ({ open, onClose, onSuccess, mixtape }: Props) => {
               name="tracklist"
               control={control}
               render={({ field }) => (
-                <HtmlEditor value={field.value || ''} onChange={field.onChange} />
+                <Suspense fallback={<Typography>Chargement de l'éditeur...</Typography>}>
+                  <HtmlEditor value={field.value || ''} onChange={field.onChange} />
+                </Suspense>
               )}
             />
           </Box>
