@@ -3,6 +3,7 @@ import db from '../../db/db.js';
 import * as model from '../model/mixtapeModel.js';
 import { slugify } from '../utils/slugify.js';
 import { DEFAULT_MIXTAPE_COVER } from '../constants/mixtape.js';
+import { sanitizeMixtapeHtml } from '../utils/sanitizeHtml.js';
 import { deleteFromCloudinary } from '../utils/cloudinary.js';
 import {
   createMixtapeSchema,
@@ -87,6 +88,8 @@ export const create = async (req, res) => {
 
     const data = {
       ...parsed.data,
+      presentation: sanitizeMixtapeHtml(parsed.data.presentation),
+      tracklist: sanitizeMixtapeHtml(parsed.data.tracklist),
       slug,
       cover: parsed.data.cover || DEFAULT_MIXTAPE_COVER,
     };
@@ -114,7 +117,16 @@ export const update = async (req, res) => {
       });
     }
 
-    const data = parsed.data;
+    const data = {
+      ...parsed.data,
+      ...(Object.hasOwn(parsed.data, 'presentation') && {
+        presentation: sanitizeMixtapeHtml(parsed.data.presentation),
+      }),
+      ...(Object.hasOwn(parsed.data, 'tracklist') && {
+        tracklist: sanitizeMixtapeHtml(parsed.data.tracklist),
+      }),
+    };
+
     const id = req.params.id;
 
     // Vérifier l'existence de la mixtape

@@ -31,13 +31,16 @@ let mockedDeleteError = false;
 let mockedRemoveOperations = [];
 let mockedCloudinaryError = false;
 let mockedUpdateOperations = [];
+let mockedUpdateData = null;
+let mockedCreateData = null;
 
 mock.module(new URL('../src/model/mixtapeModel.js', import.meta.url).href, {
   namedExports: {
     getMixtapeCoverById: async () => mockedCover,
     getMixtapePlayerById: async () => mockedPlayer,
-    updateMixtape: async () => {
+    updateMixtape: async (id, data) => {
       mockedUpdateOperations.push('sql');
+      mockedUpdateData = data;
       updateMixtapeCalls++;
 
       if (mockedUpdateError) {
@@ -45,6 +48,10 @@ mock.module(new URL('../src/model/mixtapeModel.js', import.meta.url).href, {
       }
 
       return mockedUpdateAffectedRows;
+    },
+    createMixtape: async (data) => {
+      mockedCreateData = data;
+      return 1;
     },
     deleteMixtape: async () => {
       mockedRemoveOperations.push('sql');
@@ -72,7 +79,7 @@ mock.module(new URL('../src/utils/cloudinary.js', import.meta.url).href, {
 });
 
 // Import dynamique après l'installation des mocks
-const { update, remove } =
+const { create, update, remove } =
   await import('../src/controller/mixtapeController.js');
 
 const createResponse = () => ({
@@ -86,6 +93,38 @@ const createResponse = () => ({
     this.body = body;
     return this;
   },
+});
+
+describe('mixtapeController - create', () => {
+  it('sanitizes presentation and tracklist before creating the database record', async () => {
+    mockedCreateData = null;
+    mockedExistingTitle = [];
+    mockedExistingSlug = [];
+
+    const req = {
+      body: {
+        title: 'Test mixtape',
+        embed_ref: 'artist/valid-mix',
+        platform: 'mixcloud',
+        genre_id: 1,
+        presentation:
+          '<p onclick="alert(1)">Safe text</p><script>alert(1)</script>',
+        tracklist: '<a href="javascript:alert(1)">Track</a>',
+      },
+    };
+
+    const res = createResponse();
+
+    await create(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, { id: 1 });
+    assert.equal(mockedCreateData.presentation, '<p>Safe text</p>');
+    assert.equal(
+      mockedCreateData.tracklist,
+      '<a target="_blank" rel="noopener noreferrer">Track</a>'
+    );
+  });
 });
 
 describe('mixtapeController - update', () => {
@@ -170,6 +209,33 @@ describe('mixtapeController - update', () => {
     assert.equal(res.statusCode, 200);
     assert.equal(updateMixtapeCalls, 1);
     assert.deepEqual(res.body, { success: true });
+  });
+
+  it('sanitizes presentation and tracklist before updating the database', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedPlayer = null;
+    mockedUpdateData = null;
+    mockedUpdateOperations = [];
+
+    const req = {
+      params: { id: '1' },
+      body: {
+        presentation:
+          '<p onclick="alert(1)">Safe text</p><script>alert(1)</script>',
+        tracklist: '<a href="javascript:alert(1)">Track</a>',
+      },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(mockedUpdateData.presentation, '<p>Safe text</p>');
+    assert.equal(
+      mockedUpdateData.tracklist,
+      '<a target="_blank" rel="noopener noreferrer">Track</a>'
+    );
   });
 
   it('returns success when the update does not change any database values', async () => {
