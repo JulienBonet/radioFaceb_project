@@ -86,6 +86,16 @@ export const update = async (req, res) => {
       });
     }
 
+    if (Object.keys(parsed.data).length === 0) {
+      return res.status(400).json({
+        error: 'Validation error',
+        details: {
+          formErrors: ['At least one field must be provided'],
+          fieldErrors: {},
+        },
+      });
+    }
+
     if (parsed.data.name) {
       const existing = await db.query(
         `
