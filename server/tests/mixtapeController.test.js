@@ -26,6 +26,7 @@ let mockedPlayer = null;
 let updateMixtapeCalls = 0;
 let mockedUpdateAffectedRows = 1;
 let mockedUpdateError = false;
+let mockedUpdateDuplicateError = false;
 let mockedDeleteAffectedRows = 1;
 let mockedDeleteError = false;
 let mockedRemoveOperations = [];
@@ -33,15 +34,23 @@ let mockedCloudinaryError = false;
 let mockedUpdateOperations = [];
 let mockedUpdateData = null;
 let mockedCreateData = null;
+let mockedCreateError = false;
 
 mock.module(new URL('../src/model/mixtapeModel.js', import.meta.url).href, {
   namedExports: {
     getMixtapeCoverById: async () => mockedCover,
     getMixtapePlayerById: async () => mockedPlayer,
+
     updateMixtape: async (id, data) => {
       mockedUpdateOperations.push('sql');
       mockedUpdateData = data;
       updateMixtapeCalls++;
+
+      if (mockedUpdateDuplicateError) {
+        throw Object.assign(new Error('Duplicate entry'), {
+          code: 'ER_DUP_ENTRY',
+        });
+      }
 
       if (mockedUpdateError) {
         throw new Error('Database update failed');
@@ -49,10 +58,19 @@ mock.module(new URL('../src/model/mixtapeModel.js', import.meta.url).href, {
 
       return mockedUpdateAffectedRows;
     },
+
     createMixtape: async (data) => {
       mockedCreateData = data;
+
+      if (mockedCreateError) {
+        throw Object.assign(new Error('Duplicate entry'), {
+          code: 'ER_DUP_ENTRY',
+        });
+      }
+
       return 1;
     },
+
     deleteMixtape: async () => {
       mockedRemoveOperations.push('sql');
 
@@ -124,6 +142,32 @@ describe('mixtapeController - create', () => {
       mockedCreateData.tracklist,
       '<a target="_blank" rel="noopener noreferrer">Track</a>'
     );
+  });
+
+  it('returns 409 when the database rejects a duplicate title or slug', async () => {
+    mockedExistingTitle = [];
+    mockedExistingSlug = [];
+    mockedCreateError = true;
+
+    const req = {
+      body: {
+        title: 'Concurrent mixtape',
+        embed_ref: 'artist/valid-mix',
+        platform: 'mixcloud',
+        genre_id: 1,
+      },
+    };
+
+    const res = createResponse();
+
+    await create(req, res);
+
+    assert.equal(res.statusCode, 409);
+    assert.deepEqual(res.body, {
+      error: 'Title or slug already exists',
+    });
+
+    mockedCreateError = false;
   });
 });
 
@@ -327,6 +371,29 @@ describe('mixtapeController - update', () => {
     assert.equal(updateMixtapeCalls, 0);
 
     mockedExistingSlug = [];
+  });
+
+  it('returns 409 when the database rejects a duplicate title or slug', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedUpdateDuplicateError = true;
+    updateMixtapeCalls = 0;
+
+    const req = {
+      params: { id: '1' },
+      body: { presentation: 'Updated presentation' },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 409);
+    assert.deepEqual(res.body, {
+      error: 'Title or slug already exists',
+    });
+    assert.equal(updateMixtapeCalls, 1);
+
+    mockedUpdateDuplicateError = false;
   });
 
   it('returns 500 when the database update fails', async () => {

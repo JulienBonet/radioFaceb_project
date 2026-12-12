@@ -98,6 +98,12 @@ export const create = async (req, res) => {
 
     res.json({ id });
   } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        error: 'Title or slug already exists',
+      });
+    }
+
     console.error(err);
 
     res.status(500).json({
@@ -218,6 +224,12 @@ export const update = async (req, res) => {
 
     return res.json({ success: true });
   } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        error: 'Title or slug already exists',
+      });
+    }
+
     console.error(err);
 
     return res.status(500).json({
