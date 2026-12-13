@@ -12,13 +12,29 @@ import {
 } from '../validation/mixtape.schema.js';
 
 export const getAll = async (req, res) => {
-  const data = await model.getAllMixtapes();
-  res.json(data);
+  try {
+    const data = await model.getAllMixtapes();
+    res.json(data);
+  } catch (err) {
+    console.error(err);
+
+    res.status(500).json({
+      message: 'Erreur récupération mixtapes',
+    });
+  }
 };
 
 export const getAllPublished = async (req, res) => {
-  const data = await model.getAllPublishedMixtapes();
-  res.json(data);
+  try {
+    const data = await model.getAllPublishedMixtapes();
+    res.json(data);
+  } catch (err) {
+    console.error(err);
+
+    res.status(500).json({
+      message: 'Erreur récupération mixtapes publiées',
+    });
+  }
 };
 
 export const getById = async (req, res) => {

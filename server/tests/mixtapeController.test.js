@@ -35,10 +35,29 @@ let mockedUpdateOperations = [];
 let mockedUpdateData = null;
 let mockedCreateData = null;
 let mockedCreateError = false;
+let mockedGetAllError = false;
+let mockedGetAllPublishedError = false;
 
 mock.module(new URL('../src/model/mixtapeModel.js', import.meta.url).href, {
   namedExports: {
+    getAllMixtapes: async () => {
+      if (mockedGetAllError) {
+        throw new Error('Database query failed');
+      }
+
+      return [];
+    },
+
+    getAllPublishedMixtapes: async () => {
+      if (mockedGetAllPublishedError) {
+        throw new Error('Database query failed');
+      }
+
+      return [];
+    },
+
     getMixtapeCoverById: async () => mockedCover,
+
     getMixtapePlayerById: async () => mockedPlayer,
 
     updateMixtape: async (id, data) => {
@@ -97,7 +116,7 @@ mock.module(new URL('../src/utils/cloudinary.js', import.meta.url).href, {
 });
 
 // Import dynamique après l'installation des mocks
-const { create, update, remove } =
+const { getAll, getAllPublished, create, update, remove } =
   await import('../src/controller/mixtapeController.js');
 
 const createResponse = () => ({
@@ -111,6 +130,62 @@ const createResponse = () => ({
     this.body = body;
     return this;
   },
+});
+
+describe('mixtapeController - getAll', () => {
+  it('returns all mixtapes', async () => {
+    mockedGetAllError = false;
+
+    const res = createResponse();
+
+    await getAll({}, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, []);
+  });
+
+  it('returns 500 when the database query fails', async () => {
+    mockedGetAllError = true;
+
+    const res = createResponse();
+
+    await getAll({}, res);
+
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(res.body, {
+      message: 'Erreur récupération mixtapes',
+    });
+
+    mockedGetAllError = false;
+  });
+});
+
+describe('mixtapeController - getAllPublished', () => {
+  it('returns all published mixtapes', async () => {
+    mockedGetAllPublishedError = false;
+
+    const res = createResponse();
+
+    await getAllPublished({}, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, []);
+  });
+
+  it('returns 500 when the database query fails', async () => {
+    mockedGetAllPublishedError = true;
+
+    const res = createResponse();
+
+    await getAllPublished({}, res);
+
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(res.body, {
+      message: 'Erreur récupération mixtapes publiées',
+    });
+
+    mockedGetAllPublishedError = false;
+  });
 });
 
 describe('mixtapeController - create', () => {
