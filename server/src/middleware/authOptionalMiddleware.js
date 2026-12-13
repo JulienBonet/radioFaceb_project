@@ -1,4 +1,3 @@
-// server/src/middleware/authOptionalMiddleware.js
 import jwt from 'jsonwebtoken';
 
 export const authOptionalMiddleware = (req, res, next) => {
@@ -8,7 +7,13 @@ export const authOptionalMiddleware = (req, res, next) => {
     return next();
   }
 
-  const token = authHeader.split(' ')[1];
+  const [scheme, token] = authHeader.split(' ');
+
+  if (scheme !== 'Bearer' || !token) {
+    return res.status(401).json({
+      message: 'Invalid token',
+    });
+  }
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);

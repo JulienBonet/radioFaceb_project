@@ -4,3 +4,5 @@ dev-tools
 .env
 .git
 .gitignore
+# Environment files and secrets
+.env*

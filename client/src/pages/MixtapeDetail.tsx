@@ -2,6 +2,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { Box, Stack, Typography, Divider } from '@mui/material';
+import DOMPurify from 'dompurify';
 import { useMixtape } from '../hooks/useMixtape';
 import { useAudio } from '../hooks/useAudio';
 import MixtapePlayer from '../components/players/MixtapePlayer';
@@ -226,7 +227,7 @@ export default function MixtapeDetail() {
                   }}
                   className="presentation-content"
                   dangerouslySetInnerHTML={{
-                    __html: mixtape.presentation ?? '',
+                    __html: DOMPurify.sanitize(mixtape.presentation ?? ''),
                   }}
                 />
                 <Divider sx={{ my: 2, width: '100%' }} />
@@ -345,7 +346,7 @@ export default function MixtapeDetail() {
                     }}
                     className="presentation-content"
                     dangerouslySetInnerHTML={{
-                      __html: mixtape.tracklist ?? '',
+                      __html: DOMPurify.sanitize(mixtape.tracklist ?? ''),
                     }}
                   />
                 </Box>

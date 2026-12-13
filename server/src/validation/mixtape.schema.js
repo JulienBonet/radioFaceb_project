@@ -1,8 +1,6 @@
-// server/src/validation/mixtape.schema.js
 import { z } from 'zod';
 
 const mixcloudRegex = /^[A-Z0-9_-]+\/[a-z0-9-]+$/i;
-
 const hearthisRegex = /^[0-9]+$/;
 
 export const validateEmbedRef = (data, ctx) => {
@@ -29,8 +27,6 @@ export const createMixtapeSchema = z
   .object({
     title: z.string().min(2).max(255),
 
-    slug: z.string().optional(),
-
     cover: z.string().optional(),
 
     embed_ref: z.string(),
@@ -53,8 +49,6 @@ export const updateMixtapeSchema = z
   .object({
     title: z.string().min(2).max(255).optional(),
 
-    slug: z.string().optional(),
-
     cover: z.string().optional(),
 
     embed_ref: z.string().optional(),
@@ -70,7 +64,13 @@ export const updateMixtapeSchema = z
     is_published: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
-    // validation conditionnelle uniquement si présent
+    if (Object.keys(data).length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'At least one field must be provided',
+      });
+    }
+
     if (data.platform && data.embed_ref) {
       validateEmbedRef(data, ctx);
     }

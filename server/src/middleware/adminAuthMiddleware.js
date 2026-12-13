@@ -1,4 +1,3 @@
-// server/src/middlewares/adminAuthMiddleware.js
 import jwt from 'jsonwebtoken';
 
 export const adminAuthMiddleware = (req, res, next) => {
@@ -8,7 +7,11 @@ export const adminAuthMiddleware = (req, res, next) => {
     return res.status(401).json({ message: 'No token' });
   }
 
-  const token = authHeader.split(' ')[1];
+  const [scheme, token] = authHeader.split(' ');
+
+  if (scheme !== 'Bearer' || !token) {
+    return res.status(401).json({ message: 'Invalid token' });
+  }
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);

@@ -65,7 +65,9 @@ const fetchData = async () => {
 
       toast.success('Mixtape deleted');
     } catch (err) {
-      console.error(err);
+      console.error('Mixtape deletion failed:', err);
+
+      toast.error(err instanceof Error ? err.message : 'Une erreur inattendue est survenue.');
     }
   };
 
