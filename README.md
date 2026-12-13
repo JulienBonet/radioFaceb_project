@@ -52,33 +52,35 @@ Un espace d'administration sécurisé permet de gérer les contenus de la platef
 
 ### Frontend
 
-| Technologie | Utilisation |
-|---|---|
-| React 19 | Bibliothèque d'interface |
-| TypeScript | Typage statique |
-| Vite | Outil de développement et de build |
-| Material UI | Composants d'interface |
-| React Router | Navigation |
-| React Hook Form | Gestion des formulaires |
-| Zod | Validation des données |
-| Tiptap | Éditeur de contenu |
-| Vite PWA | Fonctionnalités PWA |
+| Technologie     | Utilisation                        |
+| --------------- | ---------------------------------- |
+| React 19        | Bibliothèque d'interface           |
+| TypeScript      | Typage statique                    |
+| Vite            | Outil de développement et de build |
+| Material UI     | Composants d'interface             |
+| React Router    | Navigation                         |
+| React Hook Form | Gestion des formulaires            |
+| Zod             | Validation des données             |
+| Tiptap          | Éditeur de contenu                 |
+| Vite PWA        | Fonctionnalités PWA                |
 
 ### Backend
 
-| Technologie | Utilisation |
-|---|---|
-| Node.js 22 | Environnement serveur |
-| Express 5 | API REST |
-| MySQL 8 | Base de données |
-| mysql2 | Connexion à MySQL |
-| JWT | Authentification |
-| bcrypt | Hachage des mots de passe |
-| Zod | Validation des données |
-| express-rate-limit | Limitation des requêtes |
-| Multer | Gestion des fichiers téléversés |
-| Cloudinary | Stockage et diffusion des médias |
-| Nodemailer | Envoi des e-mails |
+| Technologie        | Utilisation                      |
+| ------------------ | -------------------------------- |
+| Node.js 22         | Environnement serveur            |
+| Express 5          | API REST                         |
+| Helmet             | Protection des en-têtes HTTP     |
+| MySQL 8            | Base de données                  |
+| mysql2             | Connexion à MySQL                |
+| JWT                | Authentification                 |
+| bcrypt             | Hachage des mots de passe        |
+| Zod                | Validation des données           |
+| express-rate-limit | Limitation des requêtes          |
+| Multer             | Gestion des fichiers téléversés  |
+| sanitize-html      | Nettoyage du contenu HTML        |
+| Cloudinary         | Stockage et diffusion des médias |
+| Nodemailer         | Envoi des e-mails                |
 
 ### Infrastructure et outils
 
@@ -139,7 +141,6 @@ radioFaceB_project/
 │   └── Dockerfile
 │
 ├── proxy/                  # Configuration Nginx du reverse proxy local
-├── deploy/                 # Ressources de déploiement
 ├── .github/
 │   └── workflows/          # GitHub Actions
 │
@@ -176,12 +177,16 @@ Plusieurs aspects ont fait l'objet d'une attention particulière durant le déve
 
 - Authentification administrateur basée sur JWT.
 - Hachage des mots de passe avec bcrypt.
+- Protection des en-têtes HTTP avec Helmet.
 - Limitation des tentatives de connexion et des requêtes sensibles.
-- Validation des données côté frontend et backend.
+- Validation des données côté frontend et backend avec Zod.
+- Nettoyage du contenu HTML avec `sanitize-html` pour limiter les risques XSS.
 - Protection des formulaires publics contre les robots grâce à un champ honeypot.
 - Vérification des données transmises lors des téléversements.
 - Configuration explicite du proxy de confiance côté backend.
 - Gestion des erreurs avec des réponses adaptées aux clients de l'API.
+
+L'API et le frontend utilisent la même origine en production grâce au reverse proxy Nginx. CORS n'est donc pas nécessaire dans l'architecture actuelle. En développement local, le serveur Vite relaie les requêtes API vers le backend grâce à un proxy configuré dans `vite.config.ts`.
 
 ### Médias et services externes
 
@@ -193,23 +198,23 @@ Plusieurs aspects ont fait l'objet d'une attention particulière durant le déve
 
 Le projet dispose d'un workflow GitHub Actions déclenché lors des pushes sur les branches `main` et `dev`, ainsi que lors des pull requests.
 
-Deux jobs indépendants contrôlent le projet.
+Les deux jobs utilisent Node.js 22 et contrôlent séparément le frontend et le backend.
 
 **Frontend**
 
 - Installation des dépendances avec `npm ci`.
-- Analyse ESLint.
-- Compilation TypeScript et build Vite.
+- Analyse statique avec ESLint.
+- Vérification TypeScript et compilation de production avec `npm run build`.
 
 **Backend**
 
 - Installation des dépendances avec `npm ci`.
-- Analyse ESLint.
+- Analyse statique avec ESLint.
 - Vérification du formatage avec Prettier.
 - Exécution des tests automatisés avec le test runner natif de Node.js.
 - Vérification du chargement de l'application Express.
 
-Cette intégration continue permet de contrôler automatiquement la qualité du code, les tests backend et la compilation frontend.
+La CI permet de contrôler automatiquement la qualité du code, les tests backend et la compilation frontend avant l'intégration des modifications.
 
 ## Installation et environnement de développement
 
@@ -281,7 +286,7 @@ Compléter également les variables JWT, Cloudinary et SMTP nécessaires au fonc
 
 La variable `TRUST_PROXY` doit correspondre à la configuration du proxy de confiance de cet environnement. Ne pas utiliser `TRUST_PROXY=true` : cette valeur est volontairement refusée par le backend.
 
-Compléter `client/.env.production` avec les quatre variables frontend publiques :
+Compléter `client/.env.production` avec les variables frontend publiques :
 
 - `VITE_API_URL`
 - `VITE_CLOUDINARY_BASE_URL`
@@ -413,21 +418,29 @@ npm run dev
 
 Compléter les variables frontend avec les URL et paramètres publics correspondant à l'environnement local.
 
+Le serveur de développement Vite est configuré pour transférer automatiquement les requêtes commençant par `/api` vers `http://localhost:5000`.
+
+Le backend doit donc être démarré sur ce port. Ce proxy permet au navigateur d'utiliser une origine unique pour le frontend et l'API en développement, sans configuration CORS côté backend.
+
 Une base MySQL configurée et les variables d'environnement correspondantes sont nécessaires au fonctionnement des fonctionnalités dépendantes de l'API.
 
 ### Tests et vérifications
 
-Les commandes suivantes permettent de vérifier les projets séparément.
+#### Backend
 
-Frontend :
+Le backend dispose d'une suite de tests automatisés basée sur le test runner natif de Node.js.
 
-```bash
-cd client
-npm run lint
-npm run build
-```
+La suite comprend actuellement **63 tests répartis dans 8 fichiers**, couvrant notamment :
 
-Backend :
+- Les middlewares d'authentification JWT et les privilèges administrateur.
+- Les opérations CRUD sur les genres.
+- La récupération, la création, la modification et la suppression des mixtapes.
+- La validation des données et la gestion des doublons de titres et de slugs.
+- Le nettoyage du contenu HTML et la prévention des injections XSS.
+- La configuration et le comportement du proxy de confiance Express.
+- Le téléversement des couvertures vers Cloudinary et la gestion des erreurs associées.
+
+Exécution des tests et vérifications :
 
 ```bash
 cd server
@@ -435,6 +448,26 @@ npm test
 npm run lint
 npm run format:check
 ```
+
+#### Frontend
+
+Le frontend ne dispose pas encore d'une suite de tests unitaires dédiée.
+
+Les vérifications automatisées portent actuellement sur :
+
+- L'analyse statique du code avec ESLint.
+- La vérification des types TypeScript.
+- La compilation de production avec Vite.
+
+Commandes :
+
+```bash
+cd client
+npm run lint
+npm run build
+```
+
+Les tests backend et les contrôles frontend sont exécutés automatiquement dans le workflow GitHub Actions.
 
 ## Environnements et déploiement
 
@@ -487,4 +520,4 @@ Site professionnel : [julienbonet.fr](https://julienbonet.fr)
 
 ---
 
-*Radio Face B — Projet personnel de conception et de développement web full stack.*
+_Radio Face B — Projet personnel de conception et de développement web full stack._
