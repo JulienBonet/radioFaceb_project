@@ -1,11 +1,20 @@
-// server/src/controller/adminAuthController.js
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import db from '../../db/db.js';
+import { adminAuthSchema } from '../validation/adminAuthSchema.js';
 
 export const loginAdmin = async (req, res) => {
   try {
-    const { name, password } = req.body;
+    const parsed = adminAuthSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Validation error',
+        details: parsed.error.flatten(),
+      });
+    }
+
+    const { name, password } = parsed.data;
 
     const [users] = await db.query(
       'SELECT * FROM user WHERE name = ? AND is_admin = 1',
