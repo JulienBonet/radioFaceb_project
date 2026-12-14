@@ -1,5 +1,6 @@
 import { v2 as cloudinary } from 'cloudinary';
 import streamifier from 'streamifier';
+import { DEFAULT_MIXTAPE_COVER } from '../constants/mixtape.js';
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -48,7 +49,7 @@ export const uploadBufferToCloudinary = ({ buffer }) => {
 export const deleteFromCloudinary = async ({ filename }) => {
   if (!filename) return;
 
-  if (filename === 'default-mixtape.jpg') {
+  if (filename === DEFAULT_MIXTAPE_COVER) {
     return;
   }
 
