@@ -178,7 +178,9 @@ describe('contactRoute - POST /contact', () => {
     }
   });
 
-  it('returns 500 when sending the email fails', async () => {
+  it('returns 500 when sending the email fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
+
     sendMailCalls = [];
     mockedSendMailError = true;
 

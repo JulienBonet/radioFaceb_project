@@ -144,7 +144,8 @@ describe('mixtapeController - getAll', () => {
     assert.deepEqual(res.body, []);
   });
 
-  it('returns 500 when the database query fails', async () => {
+  it('returns 500 when the database query fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
     mockedGetAllError = true;
 
     const res = createResponse();
@@ -172,7 +173,8 @@ describe('mixtapeController - getAllPublished', () => {
     assert.deepEqual(res.body, []);
   });
 
-  it('returns 500 when the database query fails', async () => {
+  it('returns 500 when the database query fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
     mockedGetAllPublishedError = true;
 
     const res = createResponse();
@@ -376,7 +378,8 @@ describe('mixtapeController - update', () => {
     assert.deepEqual(res.body, { success: true });
   });
 
-  it('returns success when Cloudinary deletion fails after updating the cover', async () => {
+  it('returns success when Cloudinary deletion fails after updating the cover', async (t) => {
+    t.mock.method(console, 'error', () => {});
     mockedCover = { cover: 'old-cover.jpg' };
     mockedUpdateAffectedRows = 1;
     mockedCloudinaryError = true;
@@ -471,7 +474,8 @@ describe('mixtapeController - update', () => {
     mockedUpdateDuplicateError = false;
   });
 
-  it('returns 500 when the database update fails', async () => {
+  it('returns 500 when the database update fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
     mockedCover = { cover: 'cover.jpg' };
     mockedUpdateError = true;
     mockedUpdateOperations = [];
@@ -498,7 +502,8 @@ describe('mixtapeController - update', () => {
 });
 
 describe('mixtapeController - remove', () => {
-  it('returns 500 when the database delete fails', async () => {
+  it('returns 500 when the database delete fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
     mockedCover = { cover: 'cover.jpg' };
     mockedDeleteError = true;
     mockedRemoveOperations = [];
@@ -573,7 +578,8 @@ describe('mixtapeController - remove', () => {
     assert.deepEqual(mockedRemoveOperations, ['sql', 'cloudinary']);
   });
 
-  it('returns success when Cloudinary deletion fails', async () => {
+  it('returns success when Cloudinary deletion fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
     mockedCover = { cover: 'cover.jpg' };
     mockedDeleteAffectedRows = 1;
     mockedCloudinaryError = true;

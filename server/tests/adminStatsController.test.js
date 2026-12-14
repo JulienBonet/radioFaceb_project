@@ -55,7 +55,9 @@ describe('adminStatsController - getStats', () => {
     assert.equal(queryCalls, 5);
   });
 
-  it('returns 500 when a database query fails', async () => {
+  it('returns 500 when a database query fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
+
     queryCalls = 0;
     mockedQueryError = true;
 

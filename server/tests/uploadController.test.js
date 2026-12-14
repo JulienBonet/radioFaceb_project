@@ -72,7 +72,9 @@ describe('uploadController - uploadMixtapeCover', () => {
     assert.equal(mockedUploadBuffer, buffer);
   });
 
-  it('returns 500 when Cloudinary upload fails', async () => {
+  it('returns 500 when Cloudinary upload fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
+
     mockedUploadError = true;
     mockedUploadCalls = 0;
 

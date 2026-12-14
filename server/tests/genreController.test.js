@@ -84,7 +84,8 @@ describe('genreController - getAll', () => {
     assert.deepEqual(res.body, mockedGenres);
   });
 
-  it('returns 500 when the database read fails', async () => {
+  it('returns 500 when the database read fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
     mockedModelError = true;
 
     const res = createResponse();
@@ -113,7 +114,8 @@ describe('genreController - getById', () => {
     assert.deepEqual(res.body, mockedGenre);
   });
 
-  it('returns 500 when the database read fails', async () => {
+  it('returns 500 when the database read fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
     mockedModelError = true;
 
     const res = createResponse();
@@ -169,7 +171,8 @@ describe('genreController - create', () => {
     mockedExistingGenre = [];
   });
 
-  it('returns 500 when the database query fails', async () => {
+  it('returns 500 when the database query fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
     mockedQueryError = true;
 
     const res = createResponse();
@@ -247,7 +250,8 @@ describe('genreController - update', () => {
     mockedExistingGenre = [];
   });
 
-  it('returns 500 when the database query fails', async () => {
+  it('returns 500 when the database query fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
     mockedQueryError = true;
 
     const res = createResponse();
@@ -277,7 +281,8 @@ describe('genreController - remove', () => {
     assert.equal(mockedDeletedId, '1');
   });
 
-  it('returns 500 when the database delete fails', async () => {
+  it('returns 500 when the database delete fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
     mockedModelError = true;
 
     const res = createResponse();
