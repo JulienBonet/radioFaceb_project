@@ -2,9 +2,7 @@
 
 const API_URL = import.meta.env.VITE_API_URL as string;
 
-export const uploadMixtapeCover = async (
-  file: File,
-): Promise<{ filename: string }> => {
+export const uploadMixtapeCover = async (file: File): Promise<{ filename: string }> => {
   const formData = new FormData();
   formData.append('cover', file);
 
@@ -14,7 +12,7 @@ export const uploadMixtapeCover = async (
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
-      // ⚠️ ne PAS mettre Content-Type
+      // Do not set Content-Type manually; the browser adds the multipart boundary.
     },
     body: formData,
   });

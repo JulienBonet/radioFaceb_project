@@ -76,7 +76,7 @@ export const create = async (req, res) => {
 
     const { title } = parsed.data;
 
-    // 🔵 TITLE UNIQUE CHECK
+    // TITLE UNIQUE CHECK
     const existing = await db.query('SELECT id FROM mixtape WHERE title = ?', [
       title,
     ]);
@@ -87,10 +87,10 @@ export const create = async (req, res) => {
       });
     }
 
-    // 🔵 SLUG
+    // SLUG
     const slug = slugify(title);
 
-    // 🔵 OPTIONAL SLUG UNIQUENESS CHECK (RECOMMENDED)
+    // OPTIONAL SLUG UNIQUENESS CHECK (RECOMMENDED)
     const existingSlug = await db.query(
       'SELECT id FROM mixtape WHERE slug = ?',
       [slug]

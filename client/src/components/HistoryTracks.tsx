@@ -22,7 +22,7 @@ export default function HistoryTracks() {
 
   const [initialized, setInitialized] = useState(false);
 
-  // 🧠 GROUPING day -> hour
+  // GROUPING day -> hour
   const groupTracks = (tracks: Track[]) => {
     const result: Record<string, Record<string, Track[]>> = {};
 
@@ -44,7 +44,7 @@ export default function HistoryTracks() {
     return result;
   };
 
-  // 📡 FETCH + POLLING
+  // FETCH + POLLING
   useEffect(() => {
     const fetchTracks = async () => {
       const res = await fetch(
@@ -63,7 +63,7 @@ export default function HistoryTracks() {
       setGrouped(groupedData);
       setDays(sortedDays);
 
-      // 🟢 INIT (une seule fois)
+      // INIT (une seule fois)
       if (!initialized) {
         const now = new Date();
 
@@ -82,14 +82,14 @@ export default function HistoryTracks() {
     return () => clearInterval(interval);
   }, [initialized]);
 
-  // 🕒 HOURS dérivées
+  // HOURS dérivées
   const hours = useMemo(() => {
     if (!selectedDay || !grouped[selectedDay]) return [];
 
     return Object.keys(grouped[selectedDay]).sort((a, b) => Number(b) - Number(a));
   }, [selectedDay, grouped]);
 
-  // 🟢 LIVE TRACKS (10 derniers)
+  // LIVE TRACKS (10 derniers)
   const liveTracks = useMemo(() => {
     const all: Track[] = [];
 
@@ -102,7 +102,7 @@ export default function HistoryTracks() {
     return all.sort((a, b) => b.ts - a.ts).slice(0, 10);
   }, [grouped]);
 
-  // 🟡 selected hour (browse mode safe)
+  // selected hour (browse mode safe)
   const selectedHour = useMemo(() => {
     if (!hours.length) return '';
     if (selectedHourManual && hours.includes(selectedHourManual)) {
@@ -111,10 +111,10 @@ export default function HistoryTracks() {
     return hours[0];
   }, [hours, selectedHourManual]);
 
-  // 🎵 TRACKS FINAL
+  // TRACKS FINAL
   const tracks = mode === 'live' ? liveTracks : grouped[selectedDay]?.[selectedHour] || [];
 
-  // 🎨 FORMATTERS
+  // FORMATTERS
   const formatDay = (day: string) => {
     const d = new Date(day);
     return d.toLocaleDateString();
@@ -133,7 +133,7 @@ export default function HistoryTracks() {
         transition: 'all 300ms ease',
       }}
     >
-      {/* 🎛 MODE SWITCH */}
+      {/* MODE SWITCH */}
       <Grid container spacing={1} sx={{ width: '100%' }}>
         <Grid size={{ xs: 12, md: 6 }} sx={{ minWidth: 0 }}>
           <Box
@@ -210,17 +210,18 @@ export default function HistoryTracks() {
           )}
         </Grid>
       </Grid>
+      {/* END MODE SWITCH */}
 
       <Divider sx={{ my: 1 }} />
 
-      {/* 🎵 TRACK LIST */}
+      {/* TRACK LIST */}
       {tracks.map((t) => (
         <Box key={t.id}>
           <Box
             sx={{
               display: 'flex',
               alignItems: 'center',
-              mb: { xs: 1, sm: 2} ,
+              mb: { xs: 1, sm: 2 },
               gap: 2,
             }}
           >
@@ -235,7 +236,7 @@ export default function HistoryTracks() {
             />
 
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontSize: { xs: 12, sm: 14 }}}>
+              <Typography sx={{ fontSize: { xs: 12, sm: 14 } }}>
                 {t.author} — {t.title}
               </Typography>
             </Box>
@@ -251,8 +252,7 @@ export default function HistoryTracks() {
           <Divider sx={{ my: 1 }} />
         </Box>
       ))}
-
-    
+      {/* END TRACK LIST */}
     </Box>
   );
 }

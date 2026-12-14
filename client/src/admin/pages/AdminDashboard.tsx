@@ -11,8 +11,6 @@ import type { AdminStats } from '../types/adminStats';
 export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
 
-  console.info(stats);
-
   useEffect(() => {
     const fetchStats = async () => {
       try {
