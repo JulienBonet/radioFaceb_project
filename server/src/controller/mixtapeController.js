@@ -18,7 +18,7 @@ export const getAll = async (req, res) => {
     console.error(err);
 
     res.status(500).json({
-      message: 'Erreur récupération mixtapes',
+      error: 'Erreur récupération mixtapes',
     });
   }
 };
@@ -31,7 +31,7 @@ export const getAllPublished = async (req, res) => {
     console.error(err);
 
     res.status(500).json({
-      message: 'Erreur récupération mixtapes publiées',
+      error: 'Erreur récupération mixtapes publiées',
     });
   }
 };
@@ -42,13 +42,13 @@ export const getById = async (req, res) => {
 
     if (!data) {
       return res.status(404).json({
-        message: 'Mixtape not found',
+        error: 'Mixtape not found',
       });
     }
 
     if (!data.is_published && !req.user?.is_admin) {
       return res.status(403).json({
-        message: 'Forbidden',
+        error: 'Forbidden',
       });
     }
 
@@ -57,7 +57,7 @@ export const getById = async (req, res) => {
     console.error(err);
 
     res.status(500).json({
-      message: 'Erreur récupération mixtape',
+      error: 'Erreur récupération mixtape',
     });
   }
 };

@@ -22,7 +22,7 @@ export const loginAdmin = async (req, res) => {
     );
 
     if (users.length === 0) {
-      return res.status(401).json({ message: 'Unauthorized' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
     const user = users[0];
@@ -30,7 +30,7 @@ export const loginAdmin = async (req, res) => {
     const isValid = await bcrypt.compare(password, user.password);
 
     if (!isValid) {
-      return res.status(401).json({ message: 'Unauthorized' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
     const token = jwt.sign(
@@ -50,7 +50,7 @@ export const loginAdmin = async (req, res) => {
   } catch (err) {
     console.error('LOGIN ERROR:', err);
     res.status(500).json({
-      message: 'Internal server error',
+      error: 'Internal server error',
     });
   }
 };

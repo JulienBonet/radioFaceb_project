@@ -5,21 +5,29 @@ import jwt from 'jsonwebtoken';
 let queryCalls = 0;
 let compareCalls = 0;
 
+let mockedUsers = [
+  {
+    id: 1,
+    name: 'admin',
+    is_admin: 1,
+    password: 'hashed-password',
+  },
+];
+
+let mockedQueryError = null;
+let mockedCompareResult = true;
+let mockedCompareError = null;
+
 mock.module(new URL('../db/db.js', import.meta.url).href, {
   defaultExport: {
     query: async () => {
       queryCalls++;
 
-      return [
-        [
-          {
-            id: 1,
-            name: 'admin',
-            is_admin: 1,
-            password: 'hashed-password',
-          },
-        ],
-      ];
+      if (mockedQueryError) {
+        throw mockedQueryError;
+      }
+
+      return [[...mockedUsers]];
     },
   },
 });
@@ -28,7 +36,12 @@ mock.module('bcrypt', {
   defaultExport: {
     compare: async () => {
       compareCalls++;
-      return true;
+
+      if (mockedCompareError) {
+        throw mockedCompareError;
+      }
+
+      return mockedCompareResult;
     },
   },
 });
@@ -103,5 +116,94 @@ describe('adminAuthController - loginAdmin', () => {
     const decoded = jwt.verify(res.body.token, process.env.JWT_SECRET);
     assert.equal(decoded.id, 1);
     assert.equal(decoded.is_admin, 1);
+  });
+
+  it('rejects an unknown admin', async () => {
+    mockedUsers = [];
+    queryCalls = 0;
+    compareCalls = 0;
+
+    const res = createResponse();
+
+    await loginAdmin(
+      { body: { name: 'unknown', password: 'valid-password' } },
+      res
+    );
+
+    assert.equal(res.statusCode, 401);
+    assert.deepEqual(res.body, { error: 'Unauthorized' });
+    assert.equal(queryCalls, 1);
+    assert.equal(compareCalls, 0);
+
+    mockedUsers = [
+      {
+        id: 1,
+        name: 'admin',
+        is_admin: 1,
+        password: 'hashed-password',
+      },
+    ];
+  });
+
+  it('rejects an incorrect password', async () => {
+    mockedCompareResult = false;
+    queryCalls = 0;
+    compareCalls = 0;
+
+    const res = createResponse();
+
+    await loginAdmin(
+      { body: { name: 'admin', password: 'wrong-password' } },
+      res
+    );
+
+    assert.equal(res.statusCode, 401);
+    assert.deepEqual(res.body, { error: 'Unauthorized' });
+    assert.equal(queryCalls, 1);
+    assert.equal(compareCalls, 1);
+
+    mockedCompareResult = true;
+  });
+
+  it('returns 500 when password comparison fails', async (t) => {
+    mockedCompareError = new Error('Bcrypt error');
+    queryCalls = 0;
+    compareCalls = 0;
+
+    t.mock.method(console, 'error', () => {});
+
+    const res = createResponse();
+
+    await loginAdmin(
+      { body: { name: 'admin', password: 'valid-password' } },
+      res
+    );
+
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(res.body, { error: 'Internal server error' });
+    assert.equal(queryCalls, 1);
+    assert.equal(compareCalls, 1);
+
+    mockedCompareError = null;
+  });
+
+  it('returns 500 when the database query fails', async (t) => {
+    mockedQueryError = new Error('Database error');
+    queryCalls = 0;
+
+    t.mock.method(console, 'error', () => {});
+
+    const res = createResponse();
+
+    await loginAdmin(
+      { body: { name: 'admin', password: 'valid-password' } },
+      res
+    );
+
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(res.body, { error: 'Internal server error' });
+    assert.equal(queryCalls, 1);
+
+    mockedQueryError = null;
   });
 });

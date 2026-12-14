@@ -156,7 +156,7 @@ describe('mixtapeController - getAll', () => {
 
     assert.equal(res.statusCode, 500);
     assert.deepEqual(res.body, {
-      message: 'Erreur récupération mixtapes',
+      error: 'Erreur récupération mixtapes',
     });
 
     mockedGetAllError = false;
@@ -185,7 +185,7 @@ describe('mixtapeController - getAllPublished', () => {
 
     assert.equal(res.statusCode, 500);
     assert.deepEqual(res.body, {
-      message: 'Erreur récupération mixtapes publiées',
+      error: 'Erreur récupération mixtapes publiées',
     });
 
     mockedGetAllPublishedError = false;
@@ -203,7 +203,7 @@ describe('mixtapeController - getById', () => {
 
     assert.equal(res.statusCode, 404);
     assert.deepEqual(res.body, {
-      message: 'Mixtape not found',
+      error: 'Mixtape not found',
     });
   });
 
@@ -217,7 +217,7 @@ describe('mixtapeController - getById', () => {
 
     assert.equal(res.statusCode, 403);
     assert.deepEqual(res.body, {
-      message: 'Forbidden',
+      error: 'Forbidden',
     });
   });
 
@@ -259,7 +259,7 @@ describe('mixtapeController - getById', () => {
 
     assert.equal(res.statusCode, 500);
     assert.deepEqual(res.body, {
-      message: 'Erreur récupération mixtape',
+      error: 'Erreur récupération mixtape',
     });
 
     mockedGetByIdError = false;
