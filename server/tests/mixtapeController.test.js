@@ -35,8 +35,11 @@ let mockedUpdateOperations = [];
 let mockedUpdateData = null;
 let mockedCreateData = null;
 let mockedCreateError = false;
+let mockedCreateDbError = false;
 let mockedGetAllError = false;
 let mockedGetAllPublishedError = false;
+let mockedMixtapeById = null;
+let mockedGetByIdError = false;
 
 mock.module(new URL('../src/model/mixtapeModel.js', import.meta.url).href, {
   namedExports: {
@@ -54,6 +57,14 @@ mock.module(new URL('../src/model/mixtapeModel.js', import.meta.url).href, {
       }
 
       return [];
+    },
+
+    getMixtapeById: async () => {
+      if (mockedGetByIdError) {
+        throw new Error('Database query failed');
+      }
+
+      return mockedMixtapeById;
     },
 
     getMixtapeCoverById: async () => mockedCover,
@@ -87,6 +98,10 @@ mock.module(new URL('../src/model/mixtapeModel.js', import.meta.url).href, {
         });
       }
 
+      if (mockedCreateDbError) {
+        throw new Error('Database create failed');
+      }
+
       return 1;
     },
 
@@ -116,7 +131,7 @@ mock.module(new URL('../src/utils/cloudinary.js', import.meta.url).href, {
 });
 
 // Import dynamique après l'installation des mocks
-const { getAll, getAllPublished, create, update, remove } =
+const { getAll, getAllPublished, getById, create, update, remove } =
   await import('../src/controller/mixtapeController.js');
 
 const createResponse = () => ({
@@ -190,6 +205,80 @@ describe('mixtapeController - getAllPublished', () => {
   });
 });
 
+describe('mixtapeController - getById', () => {
+  it('returns 404 when the mixtape does not exist', async () => {
+    mockedMixtapeById = null;
+
+    const req = { params: { id: '999' } };
+    const res = createResponse();
+
+    await getById(req, res);
+
+    assert.equal(res.statusCode, 404);
+    assert.deepEqual(res.body, {
+      message: 'Mixtape not found',
+    });
+  });
+
+  it('returns 403 when an unpublished mixtape is requested by a non-admin', async () => {
+    mockedMixtapeById = { id: 1, is_published: false };
+
+    const req = { params: { id: '1' } };
+    const res = createResponse();
+
+    await getById(req, res);
+
+    assert.equal(res.statusCode, 403);
+    assert.deepEqual(res.body, {
+      message: 'Forbidden',
+    });
+  });
+
+  it('returns a published mixtape', async () => {
+    mockedMixtapeById = { id: 1, is_published: true };
+
+    const req = { params: { id: '1' } };
+    const res = createResponse();
+
+    await getById(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, mockedMixtapeById);
+  });
+
+  it('allows an admin to access an unpublished mixtape', async () => {
+    mockedMixtapeById = { id: 1, is_published: false };
+
+    const req = {
+      params: { id: '1' },
+      user: { is_admin: true },
+    };
+    const res = createResponse();
+
+    await getById(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, mockedMixtapeById);
+  });
+
+  it('returns 500 when the database query fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    mockedGetByIdError = true;
+
+    const req = { params: { id: '1' } };
+    const res = createResponse();
+
+    await getById(req, res);
+
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(res.body, {
+      message: 'Erreur récupération mixtape',
+    });
+
+    mockedGetByIdError = false;
+  });
+});
+
 describe('mixtapeController - create', () => {
   it('sanitizes presentation and tracklist before creating the database record', async () => {
     mockedCreateData = null;
@@ -246,6 +335,98 @@ describe('mixtapeController - create', () => {
 
     mockedCreateError = false;
   });
+
+  it('returns 400 when the input data is invalid', async () => {
+    mockedCreateData = null;
+
+    const req = {
+      body: {
+        title: 'A',
+        embed_ref: 'invalid-format',
+        platform: 'mixcloud',
+        genre_id: 1,
+      },
+    };
+
+    const res = createResponse();
+
+    await create(req, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(mockedCreateData, null);
+  });
+
+  it('returns 400 when the title already exists', async () => {
+    mockedExistingTitle = [{ id: 1 }];
+    mockedExistingSlug = [];
+
+    const req = {
+      body: {
+        title: 'Existing mixtape',
+        embed_ref: 'artist/valid-mix',
+        platform: 'mixcloud',
+        genre_id: 1,
+      },
+    };
+
+    const res = createResponse();
+
+    await create(req, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.deepEqual(res.body, { error: 'Title already exists' });
+
+    mockedExistingTitle = [];
+  });
+
+  it('returns 400 when the generated slug already exists', async () => {
+    mockedExistingTitle = [];
+    mockedExistingSlug = [{ id: 2 }];
+
+    const req = {
+      body: {
+        title: 'Existing mixtape',
+        embed_ref: 'artist/valid-mix',
+        platform: 'mixcloud',
+        genre_id: 1,
+      },
+    };
+
+    const res = createResponse();
+
+    await create(req, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.deepEqual(res.body, { error: 'Slug already exists' });
+
+    mockedExistingSlug = [];
+  });
+
+  it('returns 500 when the database creation fails', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    mockedExistingTitle = [];
+    mockedExistingSlug = [];
+    mockedCreateError = false;
+    mockedCreateDbError = true;
+
+    const req = {
+      body: {
+        title: 'Database error mixtape',
+        embed_ref: 'artist/valid-mix',
+        platform: 'mixcloud',
+        genre_id: 1,
+      },
+    };
+
+    const res = createResponse();
+
+    await create(req, res);
+
+    assert.equal(res.statusCode, 500);
+    assert.deepEqual(res.body, { error: 'Erreur création mixtape' });
+
+    mockedCreateDbError = false;
+  });
 });
 
 describe('mixtapeController - update', () => {
@@ -263,6 +444,48 @@ describe('mixtapeController - update', () => {
     assert.deepEqual(res.body, {
       error: 'Mixtape not found',
     });
+  });
+
+  it('returns 404 when the player data does not exist', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedPlayer = null;
+    updateMixtapeCalls = 0;
+
+    const req = {
+      params: { id: '1' },
+      body: { embed_ref: 'artist/valid-mix' },
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 404);
+    assert.deepEqual(res.body, {
+      error: 'Mixtape not found',
+    });
+    assert.equal(updateMixtapeCalls, 0);
+  });
+
+  it('rejects an empty update without updating the database', async () => {
+    mockedCover = { cover: 'cover.jpg' };
+    mockedPlayer = {
+      platform: 'mixcloud',
+      embed_ref: 'artist/valid-mix',
+    };
+    updateMixtapeCalls = 0;
+
+    const req = {
+      params: { id: '1' },
+      body: {},
+    };
+
+    const res = createResponse();
+
+    await update(req, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(updateMixtapeCalls, 0);
   });
 
   it('rejects an invalid embed_ref without updating the database', async () => {
