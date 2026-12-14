@@ -1,5 +1,4 @@
 // server/src/controller/mixtapeController.js
-import db from '../../db/db.js';
 import * as model from '../model/mixtapeModel.js';
 import { slugify } from '../utils/slugify.js';
 import { DEFAULT_MIXTAPE_COVER } from '../constants/mixtape.js';
@@ -77,11 +76,9 @@ export const create = async (req, res) => {
     const { title } = parsed.data;
 
     // TITLE UNIQUE CHECK
-    const existing = await db.query('SELECT id FROM mixtape WHERE title = ?', [
-      title,
-    ]);
+    const existing = await model.findMixtapeByTitle(title);
 
-    if (existing[0].length > 0) {
+    if (existing) {
       return res.status(400).json({
         error: 'Title already exists',
       });
@@ -90,13 +87,10 @@ export const create = async (req, res) => {
     // SLUG
     const slug = slugify(title);
 
-    // OPTIONAL SLUG UNIQUENESS CHECK (RECOMMENDED)
-    const existingSlug = await db.query(
-      'SELECT id FROM mixtape WHERE slug = ?',
-      [slug]
-    );
+    // SLUG UNIQUENESS CHECKq
+    const existingSlug = await model.findMixtapeBySlug(slug);
 
-    if (existingSlug[0].length > 0) {
+    if (existingSlug) {
       return res.status(400).json({
         error: 'Slug already exists',
       });
@@ -193,23 +187,17 @@ export const update = async (req, res) => {
     if (data.title) {
       const slug = slugify(data.title);
 
-      const [existingTitle] = await db.query(
-        'SELECT id FROM mixtape WHERE title = ? AND id != ?',
-        [data.title, id]
-      );
+      const existingTitle = await model.findMixtapeByTitle(data.title, id);
 
-      if (existingTitle.length > 0) {
+      if (existingTitle) {
         return res.status(409).json({
           error: 'Title already exists',
         });
       }
 
-      const [existingSlug] = await db.query(
-        'SELECT id FROM mixtape WHERE slug = ? AND id != ?',
-        [slug, id]
-      );
+      const existingSlug = await model.findMixtapeBySlug(slug, id);
 
-      if (existingSlug.length > 0) {
+      if (existingSlug) {
         return res.status(409).json({
           error: 'Slug already exists',
         });

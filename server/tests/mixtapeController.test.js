@@ -4,23 +4,6 @@ import assert from 'node:assert/strict';
 // Simuler les dépendances avant de charger le contrôleur
 let mockedExistingTitle = [];
 let mockedExistingSlug = [];
-
-mock.module(new URL('../db/db.js', import.meta.url).href, {
-  defaultExport: {
-    query: async (sql) => {
-      if (sql.includes('WHERE title =')) {
-        return [mockedExistingTitle];
-      }
-
-      if (sql.includes('WHERE slug =')) {
-        return [mockedExistingSlug];
-      }
-
-      return [[]];
-    },
-  },
-});
-
 let mockedCover = null;
 let mockedPlayer = null;
 let updateMixtapeCalls = 0;
@@ -66,6 +49,10 @@ mock.module(new URL('../src/model/mixtapeModel.js', import.meta.url).href, {
 
       return mockedMixtapeById;
     },
+
+    findMixtapeByTitle: async () => mockedExistingTitle[0],
+
+    findMixtapeBySlug: async () => mockedExistingSlug[0],
 
     getMixtapeCoverById: async () => mockedCover,
 
