@@ -430,15 +430,20 @@ Une base MySQL configurée et les variables d'environnement correspondantes sont
 
 Le backend dispose d'une suite de tests automatisés basée sur le test runner natif de Node.js.
 
-La suite comprend actuellement **63 tests répartis dans 8 fichiers**, couvrant notamment :
+La suite comprend actuellement **98 tests répartis dans 22 suites**, couvrant notamment :
 
+- La validation des identifiants et l'authentification administrateur, y compris les erreurs SQL et bcrypt.
+- Les statistiques administrateur.
 - Les middlewares d'authentification JWT et les privilèges administrateur.
-- Les opérations CRUD sur les genres.
-- La récupération, la création, la modification et la suppression des mixtapes.
+- Les opérations CRUD sur les genres et les mixtapes.
 - La validation des données et la gestion des doublons de titres et de slugs.
 - Le nettoyage du contenu HTML et la prévention des injections XSS.
 - La configuration et le comportement du proxy de confiance Express.
+- Les formulaires de contact et d'inscription à la newsletter, notamment leur validation, le honeypot et la gestion des erreurs SMTP.
 - Le téléversement des couvertures vers Cloudinary et la gestion des erreurs associées.
+- La protection de la couverture par défaut lors des suppressions sur Cloudinary.
+
+Le contrôleur des mixtapes atteint notamment **100 % de couverture des lignes et des fonctions, et 98,41 % de couverture des branches**.
 
 Exécution des tests et vérifications :
 
