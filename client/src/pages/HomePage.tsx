@@ -92,6 +92,7 @@ export default function HomePage() {
                     <Box
                       component="img"
                       src={track.img_medium_url || '/images/cover_default.jpg'}
+                      alt={`Pochette de ${track.title} par ${track.author}`}
                       sx={{
                         width: '100%',
                         objectFit: 'cover',
@@ -200,6 +201,7 @@ export default function HomePage() {
                     <Box
                       component="img"
                       src={emission.image}
+                      alt={emission.name}
                       sx={{
                         width: 50,
                         height: 50,

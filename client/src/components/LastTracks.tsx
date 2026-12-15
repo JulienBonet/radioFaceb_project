@@ -62,6 +62,7 @@ export default function LastTracks({ compact = false }: Props) {
             <Box
               component="img"
               src={t.img_medium_url || '/images/cover_default.jpg'}
+              alt={`Pochette de ${t.title} par ${t.author}`}
               sx={{
                 width: compact ? 40 : 50,
                 height: compact ? 40 : 50,

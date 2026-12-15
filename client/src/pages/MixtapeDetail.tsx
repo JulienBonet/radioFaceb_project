@@ -165,6 +165,7 @@ export default function MixtapeDetail() {
               <Box
                 component="img"
                 src={`${CLOUDINARY_BASE_URL}/radio/mixtapes/${mixtape.cover}`}
+                alt={`Pochette de la Mixtape ${mixtape.title} par BIG JuLiuS`}
                 sx={{
                   position: 'relative',
                   zIndex: 2,
@@ -263,6 +264,7 @@ export default function MixtapeDetail() {
                     <Box
                       component="img"
                       src={`${CLOUDINARY_BASE_URL}/radio/mixtapes/${mixtape.cover}`}
+                      alt=""
                       sx={{
                         width: '100%',
                         height: '100%',

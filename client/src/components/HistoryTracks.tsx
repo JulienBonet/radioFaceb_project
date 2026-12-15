@@ -228,6 +228,7 @@ export default function HistoryTracks() {
             <Box
               component="img"
               src={t.img_medium_url || '/images/cover_default.jpg'}
+              alt={`Pochette de ${t.title} par ${t.author}`}
               sx={{
                 width: { xs: 40, sm: 60, md: 100 },
                 height: { xs: 40, sm: 60, md: 100 },

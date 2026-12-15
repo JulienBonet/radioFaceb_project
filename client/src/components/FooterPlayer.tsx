@@ -146,6 +146,13 @@ export default function FooterPlayer() {
                   play();
                 }
               }}
+              aria-label={
+                isConnecting
+                  ? 'Connexion à la radio en cours'
+                  : isPlaying
+                    ? 'Mettre la radio en pause'
+                    : 'Écouter Radio Face B'
+              }
               sx={{
                 width: 56,
                 height: 56,
@@ -179,6 +186,7 @@ export default function FooterPlayer() {
           >
             <IconButton
               onClick={() => setOpen(true)}
+              aria-label="Afficher le lecteur étendu"
               sx={{
                 color: '#ff6b00',
                 opacity: 0.8,
@@ -205,6 +213,7 @@ export default function FooterPlayer() {
                     e.stopPropagation();
                     toggleMute();
                   }}
+                  aria-label={volume === 0 ? 'Activer le son' : 'Couper le son'}
                   sx={{ color: 'white' }}
                 >
                   {volume === 0 ? <VolumeOff /> : <VolumeUp />}
