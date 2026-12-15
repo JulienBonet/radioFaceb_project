@@ -9,6 +9,7 @@ import newsletterRoute from './routes/newsletterRoute.js';
 import adminAuthRoute from './routes/adminAuthRoute.js';
 import adminStatsRoute from './routes/adminStatsRoute.js';
 import healthRoute from './routes/healthRoute.js';
+import sitemapRoute from './routes/sitemapRoute.js';
 
 const router = Router();
 
@@ -20,5 +21,6 @@ router.use('/newsletter', newsletterRoute);
 router.use('/admin', adminAuthRoute);
 router.use('/stats', adminStatsRoute);
 router.use('/health', healthRoute);
+router.use('/sitemap.xml', sitemapRoute);
 
 export default router;

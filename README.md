@@ -430,7 +430,7 @@ Une base MySQL configurée et les variables d'environnement correspondantes sont
 
 Le backend dispose d'une suite de tests automatisés basée sur le test runner natif de Node.js.
 
-La suite comprend actuellement **98 tests répartis dans 22 suites**, couvrant notamment :
+La suite comprend actuellement **103 tests répartis dans 23 suites**, couvrant notamment :
 
 - La validation des identifiants et l'authentification administrateur, y compris les erreurs SQL et bcrypt.
 - Les statistiques administrateur.
