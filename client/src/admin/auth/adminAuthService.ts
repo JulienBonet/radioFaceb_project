@@ -23,7 +23,7 @@ export const loginAdmin = async (
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message || 'Login failed');
+    throw new Error(data.error || 'Login failed');
   }
 
   localStorage.setItem('admin_token', data.token);

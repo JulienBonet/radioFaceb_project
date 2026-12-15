@@ -63,6 +63,28 @@ export const getMixtapePlayerById = async (id) => {
   return row;
 };
 
+export const findMixtapeByTitle = async (title, excludeId = null) => {
+  const [rows] = await db.query(
+    excludeId
+      ? 'SELECT id FROM mixtape WHERE title = ? AND id != ?'
+      : 'SELECT id FROM mixtape WHERE title = ?',
+    excludeId ? [title, excludeId] : [title]
+  );
+
+  return rows[0];
+};
+
+export const findMixtapeBySlug = async (slug, excludeId = null) => {
+  const [rows] = await db.query(
+    excludeId
+      ? 'SELECT id FROM mixtape WHERE slug = ? AND id != ?'
+      : 'SELECT id FROM mixtape WHERE slug = ?',
+    excludeId ? [slug, excludeId] : [slug]
+  );
+
+  return rows[0];
+};
+
 export const createMixtape = async (data) => {
   const {
     title,

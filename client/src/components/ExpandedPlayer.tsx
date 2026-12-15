@@ -29,7 +29,7 @@ export default function ExpandedPlayer({ open, onClose }: Props) {
         justifyContent: 'center',
       }}
     >
-      {/* 🎨 background cover */}
+      {/* background cover */}
       <Box
         sx={{
           position: 'absolute',
@@ -42,7 +42,7 @@ export default function ExpandedPlayer({ open, onClose }: Props) {
         }}
       />
 
-      {/* ❌ bouton fermer */}
+      {/* bouton fermer */}
       <IconButton
         onClick={onClose}
         sx={{
@@ -57,7 +57,7 @@ export default function ExpandedPlayer({ open, onClose }: Props) {
         <Close />
       </IconButton>
 
-      {/* 🎧 contenu */}
+      {/* CONTENU */}
       <Box
         onClick={(e) => e.stopPropagation()}
         sx={{
@@ -115,6 +115,7 @@ export default function ExpandedPlayer({ open, onClose }: Props) {
           {isPlaying ? <Pause fontSize="large" /> : <PlayArrow fontSize="large" />}
         </IconButton>
       </Box>
+      {/* END CONTENU */}
     </Box>
   );
 }

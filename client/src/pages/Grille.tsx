@@ -40,7 +40,7 @@ export default function Grille() {
 
   const selectedDayIndex = DAYS.findIndex((d) => d.value === selectedDay);
 
-  // ⭐ Auto-center fiable
+  // Auto-center
   useEffect(() => {
     const el = buttonRefs.current.get(selectedDayIndex);
 
@@ -87,7 +87,7 @@ export default function Grille() {
 
               justifyContent: { xs: 'flex-start', md: 'center' },
 
-              // ✅ keyframes
+              // keyframes
               '@keyframes fadeSlide': {
                 from: {
                   opacity: 0,
@@ -119,7 +119,7 @@ export default function Grille() {
                       backgroundColor: isActive ? '#fff' : 'transparent',
                       borderRadius: 1,
 
-                      // ⭐ animation cascade
+                      // animation cascade
                       animation: 'fadeSlide 0.4s ease-out',
                       animationFillMode: 'both',
                       animationDelay: `${index * 40}ms`,

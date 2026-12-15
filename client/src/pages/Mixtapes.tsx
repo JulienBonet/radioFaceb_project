@@ -88,14 +88,13 @@ export default function Mixtapes() {
   if (loading) return <div>Loading...</div>;
   if (error) return <div>Error: {error}</div>;
 
-const handleSelect = (id: number) => {
-  const mixtape = mixtapes.find((m) => m.id === id);
+  const handleSelect = (id: number) => {
+    const mixtape = mixtapes.find((m) => m.id === id);
 
-  if (!mixtape) return;
+    if (!mixtape) return;
 
-  navigate(`/mixtapes/${mixtape.id}/${mixtape.slug}`);
-};
-
+    navigate(`/mixtapes/${mixtape.id}/${mixtape.slug}`);
+  };
 
   const ITEM_HEIGHT = 35;
 
@@ -119,7 +118,7 @@ const handleSelect = (id: number) => {
               py: 1,
               gap: 2,
               justifyContent: 'center',
-              flexWrap: 'wrap'
+              flexWrap: 'wrap',
             }}
           >
             {/* GENRES */}
@@ -158,7 +157,7 @@ const handleSelect = (id: number) => {
                         backgroundColor: isActive ? '#fff' : 'transparent',
                         borderRadius: 1,
 
-                        // ⭐ animation cascade
+                        // animation cascade
                         animation: 'fadeSlide 0.4s ease-out',
                         animationFillMode: 'both',
                         animationDelay: `${index * 40}ms`,
@@ -204,7 +203,7 @@ const handleSelect = (id: number) => {
                       borderColor: 'transparent',
                     },
                     '&.Mui-focused fieldset': {
-                      borderColor: 'transparent', // ❌ plus de bleu
+                      borderColor: 'transparent',
                     },
                   },
 

@@ -39,7 +39,7 @@ export default function FooterPlayer() {
           borderTop: '1px solid rgba(255,255,255,0.08)',
         }}
       >
-        {/* 🎨 Background */}
+        {/* Background */}
         <Box
           sx={{
             position: 'absolute',
@@ -126,7 +126,7 @@ export default function FooterPlayer() {
               </Typography>
             )}
           </Box>
-          {/* ▶️ CENTER : PLAY */}
+          {/* CENTER : PLAY */}
           <Box
             sx={{
               flexShrink: 0,
@@ -164,7 +164,7 @@ export default function FooterPlayer() {
               ) : (
                 <PlayArrow />
               )}
-            </IconButton >
+            </IconButton>
           </Box>
 
           {/* RIGHT */}
@@ -210,7 +210,7 @@ export default function FooterPlayer() {
                   {volume === 0 ? <VolumeOff /> : <VolumeUp />}
                 </IconButton>
 
-                {/* 🎚️ SLIDER */}
+                {/* SLIDER */}
 
                 <Slider
                   value={volume * 100}
@@ -228,9 +228,10 @@ export default function FooterPlayer() {
             )}
           </Box>
         </Box>
+        {/* END CONTENU */}
       </Box>
 
-      {/* 🎧 EXPANDED */}
+      {/* EXPANDED */}
       <ExpandedPlayer open={open} onClose={() => setOpen(false)} />
     </>
   );

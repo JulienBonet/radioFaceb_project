@@ -54,8 +54,6 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const stop = () => {
-    console.log('STOP RADIO');
-
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = '';
@@ -99,7 +97,7 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  // 🎧 TRACK
+  // TRACK
   useEffect(() => {
     const loadTrack = async () => {
       const res = await fetch(
@@ -115,7 +113,7 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     return () => clearInterval(interval);
   }, []);
 
-  // ⏱ PROGRESS
+  // PROGRESS
   useEffect(() => {
     const interval = setInterval(() => {
       if (track) {
@@ -127,12 +125,12 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     return () => clearInterval(interval);
   }, [track]);
 
-  // 🔊 VOLUME
+  // VOLUME
   useEffect(() => {
     audioRef.current.volume = volume;
   }, [volume]);
 
-  // 🎨 EMISSION AUTO UPDATE
+  // EMISSION AUTO UPDATE
   useEffect(() => {
     const interval = setInterval(() => {
       setEmission(getCurrentEmission());

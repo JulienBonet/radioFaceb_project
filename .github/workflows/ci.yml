@@ -45,7 +45,7 @@ jobs:
         run: npm run build
 
   server:
-    name: Backend - Lint, format et chargement
+    name: Backend - Lint, format, tests et chargement
     runs-on: ubuntu-latest
 
     defaults:
