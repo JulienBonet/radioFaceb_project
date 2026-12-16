@@ -20,6 +20,7 @@ export default defineConfig({
 
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: 'script-defer',
 
       includeAssets: ['images/PWA_FB_logo_main.png', 'images/PWA_FB_logo_mask.png'],
 
