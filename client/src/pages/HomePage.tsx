@@ -7,7 +7,7 @@ import LastTracks from '../components/LastTracks';
 import formatTime from '../utils/formatTime';
 import lightShadow2 from '../utils/lightShadow2';
 import { useResponsive } from '../hooks/useResponsive';
-import RainbowBg from '../assets/images/rainbow_background.jpg';
+import RainbowBg from '../assets/images/rainbow_background.svg';
 import Seo from '../components/Seo';
 import HomeLinkBar from '../components/HomeLinkBar';
 
