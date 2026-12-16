@@ -16,8 +16,6 @@ export default function FooterPlayer() {
 
   const { isMobile } = useResponsive();
 
-  if (!track) return null;
-
   return (
     <>
       <Box
@@ -44,7 +42,7 @@ export default function FooterPlayer() {
           sx={{
             position: 'absolute',
             inset: 0,
-            backgroundImage: `url(${track.img_medium_url})`,
+            backgroundImage: track?.img_medium_url ? `url(${track.img_medium_url})` : 'none',
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             filter: 'blur(40px)',
@@ -122,7 +120,7 @@ export default function FooterPlayer() {
                   textOverflow: 'ellipsis',
                 }}
               >
-                {track.author} — {track.title}
+                {track ? `${track.author} — ${track.title}` : 'Chargement du morceau…'}
               </Typography>
             )}
           </Box>
