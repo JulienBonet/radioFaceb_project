@@ -41,6 +41,7 @@ const MenuBurger = () => {
     <>
       {/* BURGER */}
       <IconButton
+        aria-label="Ouvrir le menu"
         onClick={() => setOpen(true)}
         sx={{
           color: '#fff',
